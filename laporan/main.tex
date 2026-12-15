@@ -1,0 +1,976 @@
+\documentclass[11pt,a4paper]{article}
+
+% ------------------------------------------------------------------
+% Paket
+% ------------------------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\IfFileExists{lmodern.sty}{\usepackage{lmodern}}{}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage[hidelinks]{hyperref}
+
+\renewcommand{\figurename}{Gambar}
+\renewcommand{\tablename}{Tabel}
+\renewcommand{\contentsname}{Daftar Isi}
+\renewcommand{\refname}{Daftar Pustaka}
+\renewcommand{\lstlistingname}{Kode}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\lstdefinelanguage{Cypher}{
+  morekeywords={MATCH,CREATE,MERGE,WHERE,RETURN,WITH,AND,OR,NOT,IS,NULL,
+    AS,ORDER,BY,DISTINCT,SET,CASE,WHEN,THEN,ELSE,END,CALL,YIELD,UNWIND,IN,
+    DESC,ASC,DETACH,DELETE,OPTIONAL,LIMIT,FOREACH,STARTS,LOAD,CSV,HEADERS,FROM,
+    TRANSACTIONS,OF,ROWS,count,sum,avg,max,min,collect,round,coalesce,size,
+    percentileCont,percentileDisc,toFloat,toInteger},
+  sensitive=false,
+  morecomment=[l]{//},
+  morestring=[b]',
+  morestring=[b]",
+}
+\lstset{
+  language=Cypher,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{green!45!black}\itshape,
+  stringstyle=\color{red!60!black},
+  frame=single,
+  rulecolor=\color{black!30},
+  backgroundcolor=\color{black!3},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  xleftmargin=4pt, xrightmargin=4pt,
+}
+
+\newcommand{\prop}[1]{\texttt{#1}}
+\newcommand{\isi}[1]{\textcolor{red!70!black}{\textit{[#1]}}}
+\newcommand{\drivelink}{\url{https://drive.google.com/drive/folders/15FfmG6p5AT1o1_aeSTmhDR-zklpvUdZz?usp=sharing}}
+
+% \screenshot[lebar]{namafile}{caption}
+% Jika file belum di-upload, tampil kotak placeholder bertuliskan nama file.
+\newcommand{\screenshot}[3][0.95\textwidth]{%
+  \begin{figure}[H]
+    \centering
+    \IfFileExists{#2}{%
+      \includegraphics[width=#1]{#2}%
+    }{%
+      \fbox{\parbox[c][4.5cm][c]{#1}{\centering
+        \textcolor{black!50}{\Large\ttfamily [ \detokenize{#2} ]}\\[6pt]
+        \textcolor{black!50}{\small screenshot dari web app belum di-upload}}}%
+    }
+    \caption{#3}
+  \end{figure}
+}
+
+% Blok standar tiap pertanyaan bisnis
+\newcommand{\infobox}[2]{%
+  \noindent\begin{tabularx}{\textwidth}{@{}p{3.6cm}L@{}}
+  \toprule
+  \textbf{Algoritma / reasoning} & #1 \\
+  \addlinespace
+  \textbf{Informasi relasi yang dipakai} & #2 \\
+  \bottomrule
+  \end{tabularx}\par\medskip}
+
+\begin{document}
+\sloppy
+
+% ==================================================================
+\begin{titlepage}
+  \centering
+  \vspace*{0.5cm}
+  {\Large\bfseries LAPORAN FINAL PROJECT\\[4pt]
+   REKAYASA SISTEM BERBASIS PENGETAHUAN\par}
+  \vspace{0.8cm}
+  {\LARGE\bfseries OnSeller\par}
+  \vspace{0.3cm}
+  {\large Aplikasi Web Analitik Seller Marketplace Berbasis Graph Database\\
+  (dari Marketing Lead hingga Performa Penjualan)\par}
+
+  \vspace{1.0cm}
+  \IfFileExists{its.png}{\includegraphics[width=4.2cm]{its.png}}{%
+    \fbox{\parbox[c][4.2cm][c]{4.2cm}{\centering\ttfamily [ its.png ]}}}\par
+  \vspace{1.0cm}
+
+  {\large\bfseries Kelompok 5\par}
+  \vspace{0.4cm}
+  {\small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.8cm}p{2.3cm}L@{}}
+    \toprule
+    \textbf{Nama} & \textbf{NRP} & \textbf{Tema pertanyaan bisnis} \\
+    \midrule
+    Rennard Filbert Tanjaya & 5025241122 & Performa Seller \\
+    \addlinespace
+    Ida Bagus Gde Dimas Sutha Maha & 5025241218 & Algoritma Graf (GDS) \\
+    \addlinespace
+    Nathanael Oliver Amadhika Yuswana & 5025241109 & Funnel Marketing \\
+    \addlinespace
+    Willy Marcelius & 5025241096 & Customer \& Produk \\
+    \bottomrule
+  \end{tabularx}}
+
+  \vfill
+  {\large DEPARTEMEN TEKNIK INFORMATIKA\\
+  INSTITUT TEKNOLOGI SEPULUH NOPEMBER\\
+  SURABAYA\\
+  2026\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ==================================================================
+\section{Latar Belakang dan Masalah Bisnis}
+% ==================================================================
+Olist adalah marketplace Brasil yang merekrut seller melalui \textit{marketing
+funnel}: calon seller datang dari sebuah \textit{channel} iklan, mendaftar
+melalui \textit{landing page} sehingga tercatat sebagai \textit{Marketing
+Qualified Lead} (MQL), lalu ditangani oleh \textit{Sales Development
+Representative} (SDR) dan \textit{Sales Representative} (SR) hingga
+\textit{closing} menjadi seller. Setelah itu seller berjualan di marketplace.
+Data akuisisi dan data penjualan selama ini dianalisis terpisah, sehingga
+kualitas rekrutmen tidak dapat ditelusuri sampai performa jualan seller.
+
+Hasil eksplorasi data menunjukkan empat masalah utama:
+\begin{enumerate}[nosep]
+  \item \textbf{Kebocoran funnel akuisisi.} Dari 8.000 MQL hanya 842 yang
+        berhasil \textit{closing} menjadi seller (10,53\%).
+  \item \textbf{Ketimpangan efektivitas channel dan landing page.} Channel
+        \textit{social} mengonversi 5,56\% dan \textit{email} 3,04\%, jauh di
+        bawah \textit{paid\_search} (12,30\%) dan \textit{organic\_search}
+        (11,80\%). Konversi landing page berkisar dari 3,44\% hingga 20,30\%.
+  \item \textbf{Blindspot atribusi marketing.} 1.159 MQL tercatat
+        \textit{unknown}, padahal tingkat deal-nya paling tinggi (16,65\%).
+  \item \textbf{Bottleneck closing dan ketergantungan pada individu sales.}
+        Median waktu closing 14 hari, tetapi rata-ratanya 48,5 hari. Kinerja
+        pasangan SDR--SR sangat timpang.
+\end{enumerate}
+
+OnSeller menyatukan kedua sisi data dalam satu \textit{graph database} Neo4j
+sehingga perjalanan \textbf{channel $\rightarrow$ MQL $\rightarrow$ deal
+$\rightarrow$ seller $\rightarrow$ order} dapat ditelusuri sebagai satu jalur
+graf dan dianalisis dengan Cypher serta Graph Data Science (GDS)
+\cite{neo4j-cypher,neo4j-gds}.
+
+% ==================================================================
+\section{Pembagian Tugas}
+% ==================================================================
+\begin{table}[H]
+\centering
+\caption{Pembagian tugas anggota.}
+\small
+\begin{tabularx}{\textwidth}{@{}p{4.6cm}p{2.2cm}LL@{}}
+\toprule
+\textbf{Nama} & \textbf{NRP} & \textbf{Tugas} & \textbf{Pertanyaan bisnis} \\
+\midrule
+Rennard Filbert Tanjaya & 5025241122 & Rakit PPT, integrasi materi, submit &
+Performa seller (penjualan, review, ongkir, aktivasi) \\
+\addlinespace
+Ida Bagus Gde Dimas Sutha Maha & 5025241218 & Cek dataset, kerangka graph
+database, import data & Algoritma graf (Node Similarity, Centrality, Louvain) \\
+\addlinespace
+Nathanael Oliver Amadhika Yuswana & 5025241109 & Masalah bisnis, fitur, sketsa
+dashboard & Funnel marketing (channel, landing page, closing) \\
+\addlinespace
+Willy Marcelius & 5025241096 & Cari paper (4 paper $\geq$ 2020) &
+Customer \& produk (kategori, wilayah, pembayaran) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ==================================================================
+\section{Deskripsi Sistem dan Rancangan Fitur}
+% ==================================================================
+OnSeller dibangun dengan Streamlit (Python) dan terhubung ke Neo4j melalui
+driver resmi \texttt{neo4j}. Grafik dibuat dengan Plotly, dan visualisasi graf
+dengan komponen graf interaktif. Setiap halaman menampilkan pertanyaan bisnis,
+filter, hasil kueri, visualisasi, serta tombol \textit{Lihat Cypher} yang
+menampilkan kueri yang dijalankan.
+
+\begin{table}[H]
+\centering
+\caption{Fitur aplikasi OnSeller.}
+\small
+\begin{tabularx}{\textwidth}{@{}p{4.2cm}L@{}}
+\toprule
+\textbf{Fitur} & \textbf{Isi} \\
+\midrule
+Ringkasan Eksekutif & Empat KPI utama (MQL, deal, persentase keberhasilan,
+waktu closing), tren pendaftar bulanan, konversi per channel, filter channel. \\
+\addlinespace
+Funnel \& Landing Page & Perbandingan landing page paling laku dan paling sepi,
+10 bidang usaha terlaris, jejak end-to-end MQL $\rightarrow$ seller. \\
+\addlinespace
+Jaringan Sales (SDR--SR) & Graf kolaborasi SDR--SR berwarna per klaster
+Louvain, ranking ketergantungan (Degree dan Betweenness Centrality), median hari
+closing tiap pasangan. \\
+\addlinespace
+Simulasi Lead Routing & Form profil calon seller (origin, segmen, profil
+perilaku, tipe bisnis) yang menghasilkan rekomendasi pasangan SDR--SR. \\
+\addlinespace
+Seller, Customer \& Produk & Seller GMV tinggi dengan review rendah, aktivasi
+seller per segmen, pasokan cross-state per wilayah--kategori, AOV cicilan dan
+risiko batal per metode bayar. \\
+\addlinespace
+Graph Explorer \& Skema & Peta graf yang dapat diklik untuk melihat detail node
+dan relasi, dengan penyaring per bagian alur. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\screenshot{home.png}{Halaman Ringkasan Eksekutif OnSeller.}
+
+% ==================================================================
+\section{Kajian Tren Penelitian}
+% ==================================================================
+\begin{table}[H]
+\centering
+\caption{Penelitian terkait dan keterkaitannya dengan OnSeller.}
+\small
+\begin{tabularx}{\textwidth}{@{}p{3.3cm}LL@{}}
+\toprule
+\textbf{Penelitian} & \textbf{Novelty} & \textbf{Keterkaitan} \\
+\midrule
+Ortega-Guzmán dkk.\ (2024) \cite{ortega2024} & Konversi database relasional
+penjualan ke graf Neo4j serta ekstraksi fitur PageRank, Centrality, dan
+Louvain. & \textbf{Diterapkan.} Dua dataset Olist dikonversi ke Neo4j.
+Centrality dan Louvain dipakai untuk mendeteksi sales kunci dan klaster SDR--SR. \\
+\addlinespace
+Oprea \& Bâra (2025) \cite{oprea2025} & Property graph Neo4j, optimasi impor
+Cypher, dan Jaccard Similarity yang \textit{explainable}. & \textbf{Dimodifikasi.}
+Node Similarity digeser ke \textit{lead-centric}: lead baru dibandingkan dengan
+deal sukses untuk rekomendasi SDR--SR. \\
+\addlinespace
+Madane \& Azeroual (2026) \cite{madane2026} & Kerangka prioritisasi pesanan
+(\textit{Value, Risk, Recoverability}) yang divalidasi pada dataset Olist. &
+\textbf{Pembeda.} Sama-sama memakai Olist, tetapi masih tabular tanpa graf dan
+funnel. OnSeller melacak risiko seller hingga hulu lead. \\
+\addlinespace
+Romero Leguina dkk.\ (2020) \cite{leguina2020} & Studi 95 juta
+\textit{user path} untuk atribusi pemasaran lintas channel berdasarkan panjang
+path dan \textit{recency}. & \textbf{Pembeda dan dimodifikasi.} Atribusi B2C
+tabular diadaptasi ke akuisisi seller B2B (origin $\rightarrow$ MQL
+$\rightarrow$ deal $\rightarrow$ penjualan) di Neo4j. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ==================================================================
+\section{Dataset}
+% ==================================================================
+OnSeller memakai dua dataset publik Olist dari Kaggle yang dihubungkan melalui
+\prop{seller\_id} \cite{olist-funnel,olist-ecom}:
+\begin{itemize}[nosep]
+  \item \textbf{Marketing Funnel by Olist}: 8.000 MQL (Juni 2017--Juni 2018)
+        dengan tanggal kontak pertama, landing page, dan channel asal, serta
+        842 \textit{closed deal} dengan SDR, SR, tanggal \textit{won}, segmen
+        bisnis, tipe lead, profil perilaku, dan tipe bisnis.
+  \item \textbf{Brazilian E-Commerce Public Dataset by Olist}: sekitar 100 ribu
+        order (2016--2018) dengan produk, harga, ongkir, pembayaran, status,
+        review, customer, dan wilayah.
+\end{itemize}
+Seluruh identitas (seller, SDR, SR, customer) sudah dianonimkan oleh Olist dalam
+bentuk \textit{hash}.
+
+% ==================================================================
+\section{Kerangka Graph Database}
+% ==================================================================
+\screenshot[0.65\textwidth]{schema.png}{Skema graph database OnSeller.}
+
+\subsection{Node dan Hierarki Label}
+Hierarki dimodelkan dengan \textit{multi-label}: \prop{Lead:MQL|:Deal},
+\prop{SalesRep:SDR|:SR}, dan \prop{Channel:Paid|:Organic}. Setiap deal tetap
+berlabel \prop{MQL} karena berasal dari MQL.
+
+\begin{table}[H]
+\centering
+\caption{Jumlah node hasil import.}
+\small
+\begin{tabular}{@{}lr@{\hspace{1.5cm}}lr@{}}
+\toprule
+\textbf{Label} & \textbf{Jumlah} & \textbf{Label} & \textbf{Jumlah} \\
+\midrule
+Lead (MQL) & 8.000 & Product & 32.951 \\
+Deal & 842 & Customer & 99.441 \\
+SDR / SR & 32 / 22 & Order & 99.441 \\
+Seller & 3.557 & Review & 98.410 \\
+State & 27 & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Relasi dan Properti Relasi}
+Sesuai masukan saat presentasi, informasi yang melekat pada sebuah hubungan
+disimpan sebagai \textbf{properti relasi}, bukan hanya nama relasi. Properti ini
+dipakai langsung di kueri sebagai angka, filter, maupun bobot algoritma.
+
+\begin{table}[H]
+\centering
+\caption{Relasi yang memiliki properti.}
+\small
+\begin{tabularx}{\textwidth}{@{}p{3.6cm}p{3.9cm}L@{}}
+\toprule
+\textbf{Relasi} & \textbf{Arah} & \textbf{Properti} \\
+\midrule
+\prop{CLOSED\_BY} & Deal $\rightarrow$ SR & \prop{won\_date}, \prop{closing\_days} \\
+\prop{COLLABORATED\_WITH} & SDR $\rightarrow$ SR & \prop{deals}, \prop{avg\_closing\_days}, \prop{median\_closing\_days}, \prop{declared\_revenue} \\
+\prop{CONTAINS} & Order $\rightarrow$ Product & \prop{price}, \prop{freight\_value}, \prop{seller\_id} \\
+\prop{FULFILLED\_BY} & Order $\rightarrow$ Seller & \prop{items}, \prop{price}, \prop{freight\_value} \\
+\prop{PAID\_WITH} & Order $\rightarrow$ PaymentMethod & \prop{payment\_value}, \prop{payment\_installments}, \prop{payment\_sequential} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Relasi lain tanpa properti: \prop{CAME\_FROM}, \prop{LANDED\_ON},
+\prop{IN\_SEGMENT}, \prop{HAS\_PROFILE}, \prop{HAS\_TYPE},
+\prop{QUALIFIED\_BY}, \prop{BECAME}, \prop{SELLS}, \prop{LOCATED\_IN},
+\prop{PLACED}, dan \prop{HAS\_REVIEW}.
+
+\subsection{Import dan Relasi Turunan}
+Data diimpor dengan \texttt{LOAD CSV} dan \texttt{CALL \{\dots\} IN
+TRANSACTIONS}; skrip lengkap (\texttt{import\_onseller.cypher}) ada di folder
+Drive. Dua relasi turunan dibuat setelah import:
+
+\begin{lstlisting}
+// FULFILLED_BY: seller per order, membawa ringkasan harga & ongkir
+MATCH (o:Order)-[c:CONTAINS]->(:Product)
+WITH o, c.seller_id AS sid, count(c) AS items,
+     sum(c.price) AS harga, sum(c.freight_value) AS ongkir
+MATCH (s:Seller {seller_id: sid})
+MERGE (o)-[f:FULFILLED_BY]->(s)
+SET f.items = items, f.price = harga, f.freight_value = ongkir;
+
+// COLLABORATED_WITH: kolaborasi SDR-SR beserta statistik closing
+MATCH (sdr:SDR)<-[:QUALIFIED_BY]-(d:Deal)-[cb:CLOSED_BY]->(sr:SR)
+WITH sdr, sr, count(d) AS jumlah,
+     avg(CASE WHEN cb.closing_days >= 0 THEN cb.closing_days END) AS rata,
+     percentileCont(CASE WHEN cb.closing_days >= 0 THEN cb.closing_days END, 0.5) AS median,
+     sum(d.declared_monthly_revenue) AS revenue
+MERGE (sdr)-[k:COLLABORATED_WITH]->(sr)
+SET k.deals = jumlah, k.avg_closing_days = rata,
+    k.median_closing_days = median, k.declared_revenue = revenue;
+\end{lstlisting}
+
+Beberapa deal memiliki \prop{closing\_days} negatif (tanggal \textit{won}
+tercatat sebelum kontak pertama). Nilai ini dianggap tidak valid dan
+dikecualikan dari perhitungan waktu closing, kecuali pada
+kueri aktivasi per segmen (subbab performa seller) yang merata-ratakan seluruh
+nilai.
+
+% ==================================================================
+\section{Pertanyaan Bisnis dan Kueri}
+% ==================================================================
+
+% ------------------------------------------------------------------
+\subsection{Nathanael Oliver Amadhika Yuswana -- Funnel Marketing}
+
+\subsubsection{Audit Kebocoran Kombinasi Channel dan Landing Page}
+\textbf{Pertanyaan:} Kombinasi channel iklan dan landing page mana yang
+mengalami kebocoran paling parah (pengunjung tinggi tetapi tingkat deal rendah
+atau waktu closing molor), sehingga perlu segera diaudit atau didesain ulang?
+
+\textbf{Alasan kebijakan:} membantu tim marketing memutuskan halaman yang wajib
+diperbaiki serta mengecek apakah gagalnya closing berasal dari desain halaman
+pendaftaran atau dari iklan yang menarik calon seller yang kurang sesuai.
+
+\begin{lstlisting}
+MATCH (l:MQL)-[:CAME_FROM]->(c:Channel),
+      (l)-[:LANDED_ON]->(lp:LandingPage)
+WITH c.name AS channel,
+     lp.landing_page_id AS landing_page,
+     count(l) AS total_mql,
+     count(CASE WHEN l:Deal THEN 1 END) AS total_deal,
+     avg(CASE
+           WHEN l:Deal AND l.closing_days >= 0
+           THEN l.closing_days
+         END) AS raw_avg_days
+WHERE total_mql >= 50
+WITH channel,
+     landing_page,
+     total_mql,
+     total_deal,
+     round(toFloat(total_deal) / total_mql * 100, 2) AS conversion_rate_pct,
+     round(coalesce(raw_avg_days, 0), 1) AS avg_days_to_close
+RETURN channel,
+       landing_page,
+       total_mql,
+       total_deal,
+       conversion_rate_pct,
+       avg_days_to_close,
+       CASE
+         WHEN conversion_rate_pct < 7.0 AND avg_days_to_close > 45
+           THEN 'Kritis: Redesign LP & Evaluasi Iklan'
+         WHEN conversion_rate_pct < 7.0
+           THEN 'Bocor: Audit Desain & Copywriting LP'
+         WHEN avg_days_to_close > 45
+           THEN 'Lambat: Evaluasi Kesesuaian Target Lead'
+         ELSE 'Sehat / Pertahankan'
+       END AS rekomendasi_kebijakan
+ORDER BY conversion_rate_pct ASC, avg_days_to_close DESC
+LIMIT 15;
+\end{lstlisting}
+
+\infobox{Agregasi pola graf. Setiap MQL ditelusuri ke channel dan landing page
+asalnya; deal dikenali dari label \prop{:Deal}. Kombinasi dengan minimal 50 MQL
+diberi label kebijakan berdasarkan ambang konversi 7\% dan waktu closing 45
+hari.}{\prop{CAME\_FROM} dan \prop{LANDED\_ON}; lama closing dibaca dari properti
+\prop{closing\_days} pada node \prop{Deal}.}
+
+\screenshot{nathan_q1.png}{Hasil audit kebocoran channel--landing page di
+OnSeller.}
+
+\textbf{Interpretasi:} Kebocoran terparah ada pada \textit{social} + LP \texttt{87732658} (84 MQL, hanya 1 deal atau 1,19\%, dengan waktu closing 317 hari dari satu deal tersebut). Dampak terbesar ada pada \textit{social} + LP \texttt{58326e62}: 464 MQL hanya menghasilkan 24 deal (5,17\%) dengan rata-rata closing 45,6 hari, sehingga kombinasi ini paling layak didesain ulang lebih dulu bersama evaluasi iklannya.
+
+\subsubsection{Kebijakan Prioritas Anggaran Promosi}
+\textbf{Pertanyaan:} Channel promosi mana yang seharusnya diprioritaskan
+anggarannya jika dinilai dari gabungan conversion rate dan kecepatan closing,
+bukan hanya dari ramainya pendaftar?
+
+\textbf{Alasan kebijakan:} memindahkan anggaran dari channel yang boros ke
+channel yang cepat menghasilkan seller, sekaligus memperbaiki pelacakan link
+promosi yang tercatat \textit{unknown}.
+
+\begin{lstlisting}
+MATCH (l:MQL)
+OPTIONAL MATCH (l)-[:CAME_FROM]->(c:Channel)
+WITH coalesce(c.name, 'unknown') AS channel,
+     count(l) AS total_mql,
+     count(CASE WHEN l:Deal THEN 1 END) AS total_deal,
+     avg(CASE
+           WHEN l:Deal AND l.closing_days >= 0
+           THEN l.closing_days
+         END) AS raw_avg_days,
+     percentileDisc(
+       CASE
+         WHEN l:Deal AND l.closing_days >= 0
+         THEN l.closing_days
+       END, 0.5
+     ) AS median_days_to_close
+WITH channel,
+     total_mql,
+     total_deal,
+     round(toFloat(total_deal) / total_mql * 100, 2) AS conversion_rate_pct,
+     round(coalesce(raw_avg_days, 0), 1) AS avg_days_to_close,
+     coalesce(median_days_to_close, 0) AS median_days_to_close
+RETURN channel,
+       total_mql,
+       total_deal,
+       conversion_rate_pct,
+       avg_days_to_close,
+       median_days_to_close,
+       CASE
+         WHEN avg_days_to_close > 0
+           THEN round((conversion_rate_pct / avg_days_to_close) * 10, 2)
+         ELSE 0
+       END AS skor_efisiensi,
+       CASE
+         WHEN channel = 'unknown'
+           THEN 'Blindspot: Wajib Perbaiki Tracking UTM'
+         WHEN conversion_rate_pct >= 11.0 AND avg_days_to_close <= 50
+           THEN 'Prioritas Utama: Tingkatkan Anggaran'
+         WHEN conversion_rate_pct >= 8.0
+           THEN 'Pertahankan & Optimalkan'
+         ELSE 'Evaluasi / Kurangi Anggaran'
+       END AS kebijakan_anggaran
+ORDER BY skor_efisiensi DESC, conversion_rate_pct DESC;
+\end{lstlisting}
+
+\infobox{Skor efisiensi gabungan: $\text{skor} = 10 \times
+\text{conversion rate} / \text{rata-rata hari closing}$. Median dipakai sebagai
+pembanding karena distribusi waktu closing sangat miring (median 14 hari,
+rata-rata 48,5 hari).}{\prop{CAME\_FROM}; properti \prop{closing\_days} pada node
+\prop{Deal}.}
+
+\screenshot{nathan_q2.png}{Hasil skor efisiensi channel di OnSeller.}
+
+\textbf{Interpretasi:} Skor efisiensi tertinggi dimiliki \textit{display} (4,93) karena closing-nya cepat (10,3 hari), tetapi konversinya hanya 5,08\% dari 118 MQL sehingga belum layak ditambah anggaran. Satu-satunya \textit{Prioritas Utama} adalah \textit{direct\_traffic} (konversi 11,22\%, 31,1 hari, skor 3,61), sedangkan \textit{email} paling lemah (3,04\%, skor 0,58). Sebanyak 1.159 MQL \textit{unknown} dengan konversi 16,65\% menunjukkan pelacakan UTM perlu segera diperbaiki.
+
+% ------------------------------------------------------------------
+\subsection{Rennard Filbert Tanjaya -- Performa Seller}
+
+\subsubsection{Deteksi Seller Beromzet Tinggi dengan Review Rendah}
+\textbf{Pertanyaan:} Seller mana dengan GMV tinggi pada pesanan
+\textit{delivered} yang rata-rata skor review-nya $\le 3$, dan seberapa besar
+rasio ongkir terhadap harga produk pada transaksi mereka?
+
+\textbf{Alasan kebijakan:} seller beromzet besar dengan review rendah adalah
+prioritas audit karena berdampak ke banyak pembeli. Rasio ongkir memisahkan akar
+masalah: rasio tinggi mengarah ke kebijakan subsidi ongkir atau evaluasi
+pengemasan, rasio normal mengarah ke audit kualitas toko.
+
+\begin{lstlisting}
+MATCH (s:Seller)-[:SELLS]->(:Product)<-[c:CONTAINS]-(o:Order {status: 'delivered'})-[:HAS_REVIEW]->(r:Review)
+WHERE c.seller_id = s.seller_id
+WITH s.seller_id AS seller_id,
+     count(DISTINCT o) AS total_order,
+     sum(c.price) AS total_gmv,
+     sum(c.freight_value) AS total_ongkir,
+     avg(r.score) AS avg_review
+WHERE total_order >= 5 AND avg_review <= 3.0 AND total_gmv > 0
+RETURN seller_id,
+       total_order,
+       round(total_gmv, 2) AS total_gmv,
+       round(total_ongkir / total_gmv * 100, 1) AS rasio_ongkir_persen,
+       round(avg_review, 2) AS avg_review
+ORDER BY total_gmv DESC
+LIMIT 15;
+\end{lstlisting}
+
+\infobox{Agregasi per seller atas item miliknya pada order \textit{delivered}
+yang memiliki review.}{\prop{CONTAINS.price}, \prop{CONTAINS.freight\_value}, dan
+\prop{CONTAINS.seller\_id} untuk GMV dan rasio ongkir; \prop{SELLS} dan
+\prop{HAS\_REVIEW}.}
+
+\screenshot{rennard_q1.png}{Seller GMV tinggi dengan review rendah di OnSeller.}
+
+\textbf{Interpretasi:} Prioritas audit pertama adalah seller \texttt{2eb70248}: 184 order, GMV R\$37.749,85, dan rata-rata review 2,81; disusul \texttt{b1b39487} (GMV R\$21.519,50, review 1,93) dan \texttt{40db9e9a} (GMV R\$21.380,00, review 2,36). Rasio ongkir sebagian besar dari 15 seller berada di bawah 15\%, sehingga rendahnya review lebih mungkin berasal dari kualitas produk atau layanan; pengecualiannya \texttt{972d0f9c} (26,6\%) dan \texttt{602044f2} (25,4\%) yang ongkirnya perlu ikut dievaluasi.
+
+\subsubsection{Evaluasi Kecepatan Closing dan Performa Pasca-Closing per Segmen}
+\textbf{Pertanyaan:} Segmen bisnis dan tipe lead mana yang memiliki waktu
+closing tercepat sekaligus tingkat aktivasi dan performa jualan terbaik (GMV
+dan review tinggi), dibandingkan segmen dengan proporsi seller pasif tertinggi?
+
+\textbf{Alasan kebijakan:} mengukur keberhasilan rekrutmen sampai transaksi
+nyata, lalu mengarahkan anggaran akuisisi dan pendampingan onboarding ke segmen
+paling sehat.
+
+\begin{lstlisting}
+MATCH (d:Deal)-[:IN_SEGMENT]->(seg:BusinessSegment)
+MATCH (d)-[cb:CLOSED_BY]->(:SR)
+MATCH (d)-[:BECAME]->(s:Seller)
+OPTIONAL MATCH (s)-[:SELLS]->(:Product)<-[c:CONTAINS]-(o:Order {status: 'delivered'})-[:HAS_REVIEW]->(r:Review)
+WHERE c.seller_id = s.seller_id
+WITH seg.name AS segmen,
+     d.lead_type AS lead_type,
+     s,
+     cb.closing_days AS closing_days,
+     sum(coalesce(c.price, 0.0)) AS seller_gmv,
+     avg(r.score) AS seller_review,
+     count(o) > 0 AS is_aktif
+WITH segmen,
+     lead_type,
+     count(s) AS total_closing,
+     sum(CASE WHEN is_aktif THEN 1 ELSE 0 END) AS seller_aktif,
+     round(avg(CASE WHEN is_aktif THEN 1.0 ELSE 0.0 END) * 100, 1) AS persen_aktif,
+     round(avg(closing_days), 1) AS avg_hari_closing,
+     round(sum(seller_gmv), 2) AS total_gmv,
+     round(coalesce(avg(seller_review), 0.0), 2) AS avg_review
+WHERE total_closing >= 5
+RETURN segmen,
+       lead_type,
+       total_closing,
+       seller_aktif,
+       persen_aktif,
+       avg_hari_closing,
+       total_gmv,
+       avg_review
+ORDER BY persen_aktif DESC, total_gmv DESC;
+\end{lstlisting}
+
+\infobox{Penelusuran lintas dataset: segmen $\rightarrow$ deal $\rightarrow$
+seller $\rightarrow$ order. Seller dianggap \textit{aktif} bila punya order
+\textit{delivered} yang memiliki review.}{\prop{CLOSED\_BY.closing\_days} untuk
+kecepatan closing; \prop{CONTAINS.price} dan \prop{CONTAINS.seller\_id} untuk
+GMV.}
+
+\screenshot{rennard_q2.png}{Aktivasi dan performa seller per segmen di OnSeller.}
+
+\textbf{Interpretasi:} Kombinasi paling sehat adalah \texttt{bags\_backpacks} -- \texttt{online\_medium}: closing 8,1 hari, 80\% seller aktif (8 dari 10), dan review 4,65. \texttt{household\_utilities} -- \texttt{online\_medium} menggabungkan aktivasi 78,6\% (22 dari 28) dengan GMV R\$23.167,71, sedangkan GMV terbesar ada pada \texttt{health\_beauty} -- \texttt{online\_medium} (R\$46.093,34). Seller paling pasif ada pada tipe \textit{offline}, yaitu \texttt{computers} (0 dari 5) dan \texttt{food\_supplement} (0 dari 6), sehingga pendampingan onboarding perlu diarahkan ke sana.
+
+% ------------------------------------------------------------------
+\subsection{Willy Marcelius -- Customer dan Produk}
+
+\subsubsection{Prioritas Rekrutmen Seller Lokal per Wilayah dan Kategori}
+\textbf{Pertanyaan:} Kombinasi wilayah pelanggan dan kategori produk mana yang
+permintaannya tinggi tetapi masih didominasi pasokan seller luar wilayah
+(\textit{cross-state}) dengan beban ongkir tinggi dan review lebih rendah
+dibanding transaksi lokal?
+
+\textbf{Alasan kebijakan:} menentukan wilayah dan kategori prioritas untuk
+merekrut seller lokal, sekaligus mengecek apakah rendahnya kepuasan dipicu
+mahalnya pengiriman lintas wilayah.
+
+\begin{lstlisting}
+MATCH (cust:Customer)-[:LOCATED_IN]->(cs:State),
+      (cust)-[:PLACED]->(o:Order {status: 'delivered'})-[c:CONTAINS]->(p:Product)<-[:SELLS]-(s:Seller)-[:LOCATED_IN]->(ss:State),
+      (o)-[:HAS_REVIEW]->(r:Review)
+WHERE c.seller_id = s.seller_id AND p.category <> 'uncategorized'
+WITH cs.code AS wilayah_customer,
+     p.category AS kategori,
+     count(DISTINCT o) AS total_order,
+     count(c) AS total_item,
+     sum(CASE WHEN ss.code <> cs.code THEN 1 ELSE 0 END) AS item_cross_state,
+     sum(c.price) AS total_gmv,
+     sum(c.freight_value) AS total_ongkir,
+     avg(CASE WHEN ss.code <> cs.code THEN r.score END) AS avg_review_cross_state,
+     avg(CASE WHEN ss.code = cs.code THEN r.score END) AS avg_review_lokal
+WHERE total_order >= 30 AND total_gmv > 0
+WITH wilayah_customer,
+     kategori,
+     total_order,
+     round(toFloat(item_cross_state) / total_item * 100, 1) AS persen_cross_state,
+     round(toFloat(total_ongkir) / total_gmv * 100, 1) AS rasio_ongkir_persen,
+     round(avg_review_cross_state, 2) AS avg_review_cross_state,
+     round(avg_review_lokal, 2) AS avg_review_lokal
+WHERE persen_cross_state >= 70.0 AND rasio_ongkir_persen >= 20.0
+RETURN wilayah_customer,
+       kategori,
+       total_order,
+       persen_cross_state,
+       rasio_ongkir_persen,
+       avg_review_cross_state,
+       avg_review_lokal
+ORDER BY avg_review_cross_state ASC, total_order DESC
+LIMIT 15;
+\end{lstlisting}
+
+\infobox{Perbandingan dua jalur pasokan dalam satu pola graf: item disebut
+\textit{cross-state} bila state seller berbeda dengan state customer. Review
+dihitung terpisah untuk jalur lokal dan cross-state; rasio ongkir dihitung dari
+seluruh item kombinasi.}{\prop{CONTAINS.price}, \prop{CONTAINS.freight\_value},
+dan \prop{CONTAINS.seller\_id}; relasi \prop{LOCATED\_IN} customer dan seller.}
+
+\screenshot{willy_q1.png}{Wilayah--kategori dengan dominasi pasokan cross-state
+di OnSeller.}
+
+\textbf{Interpretasi:} Prioritas rekrutmen paling kuat adalah \texttt{telephony} di BA: 219 order, 83,3\% item dipasok lintas state, rasio ongkir 21,9\%, dan review cross-state 3,45 dibanding 4,18 pada pasokan lokal. \texttt{office\_furniture} di RJ memiliki review cross-state terendah (3,16; 212 order, 98,7\% cross-state), tetapi review lokalnya juga rendah (3,00) sehingga jarak belum tentu penyebabnya. Banyak kombinasi lain 100\% cross-state sehingga tidak memiliki pembanding lokal.
+
+\subsubsection{Kebijakan Insentif Metode Pembayaran dan Cicilan}
+\textbf{Pertanyaan:} Kombinasi wilayah pelanggan, kategori produk, dan metode
+pembayaran mana yang nilai belanja rata-ratanya (AOV) paling tinggi beserta tenor
+cicilan dan \textit{multi-payment}-nya, serta metode pembayaran mana yang paling
+sering memicu pembatalan?
+
+\textbf{Alasan kebijakan:} memfokuskan subsidi cicilan atau voucher pada
+kategori dan wilayah yang responsif, serta mengevaluasi metode pembayaran yang
+menghambat penyelesaian transaksi.
+
+\begin{lstlisting}
+MATCH (cust:Customer)-[:LOCATED_IN]->(cs:State),
+      (cust)-[:PLACED]->(o:Order)
+CALL (o) {
+  MATCH (o)-[all_p:PAID_WITH]->()
+  RETURN count(all_p) AS jumlah_relasi_bayar,
+         sum(all_p.payment_value) AS total_nilai_order
+}
+CALL (o) {
+  MATCH (o)-[:CONTAINS]->(p:Product)
+  WHERE p.category <> 'uncategorized'
+  RETURN collect(DISTINCT p.category) AS daftar_kategori
+}
+CALL (o) {
+  MATCH (o)-[pay:PAID_WITH]->(pm:PaymentMethod)
+  RETURN pm.type AS metode_bayar,
+         max(pay.payment_installments) AS max_cicilan_order
+}
+UNWIND daftar_kategori AS kategori
+WITH cs.code AS wilayah_customer,
+     kategori,
+     metode_bayar,
+     count(o) AS total_order,
+     avg(total_nilai_order) AS avg_order_value,
+     avg(max_cicilan_order) AS avg_tenor_cicilan,
+     avg(CASE WHEN jumlah_relasi_bayar > 1 THEN 1.0 ELSE 0.0 END) * 100 AS persen_multi_payment,
+     avg(CASE WHEN o.status IN ['canceled', 'unavailable'] THEN 1.0 ELSE 0.0 END) * 100 AS persen_batal
+WHERE total_order >= 30
+WITH collect({
+  wilayah_customer: wilayah_customer,
+  kategori: kategori,
+  metode_bayar: metode_bayar,
+  total_order: total_order,
+  avg_order_value: round(avg_order_value, 2),
+  avg_tenor_cicilan: round(avg_tenor_cicilan, 1),
+  persen_multi_payment: round(persen_multi_payment, 1),
+  persen_batal: round(persen_batal, 1)
+}) AS rows
+CALL (rows) {
+  UNWIND rows AS r
+  WITH r ORDER BY r.avg_order_value DESC LIMIT 10
+  RETURN collect({fokus: 'Top AOV & Cicilan', d: r}) AS top_aov
+}
+CALL (rows) {
+  UNWIND rows AS r
+  WITH r WHERE r.persen_batal > 0
+  ORDER BY r.persen_batal DESC, r.total_order DESC LIMIT 10
+  RETURN collect({fokus: 'Top Risiko Batal', d: r}) AS top_batal
+}
+UNWIND (top_aov + top_batal) AS item
+RETURN item.fokus AS fokus_temuan,
+       item.d.wilayah_customer AS wilayah_customer,
+       item.d.kategori AS kategori,
+       item.d.metode_bayar AS metode_bayar,
+       item.d.total_order AS total_order,
+       item.d.avg_order_value AS avg_order_value,
+       item.d.avg_tenor_cicilan AS avg_tenor_cicilan,
+       item.d.persen_multi_payment AS persen_multi_payment,
+       item.d.persen_batal AS persen_batal;
+\end{lstlisting}
+
+\infobox{Agregasi per wilayah, kategori, dan metode bayar (minimal 30 order).
+Sepuluh AOV tertinggi dan sepuluh tingkat batal tertinggi ditampilkan. Order
+tanpa item tidak masuk perhitungan.}{\prop{PAID\_WITH.payment\_value},
+\prop{PAID\_WITH.payment\_installments}, dan jumlah relasi \prop{PAID\_WITH} per
+order (multi-payment).}
+
+\screenshot{willy_q2.png}{AOV, tenor cicilan, dan risiko batal per metode bayar
+di OnSeller.}
+
+\textbf{Interpretasi:} AOV tertinggi ada pada kartu kredit untuk \texttt{computers} di SP (R\$1.288,75; rata-rata tenor 6,4) dan \texttt{home\_appliances\_2} di RJ (R\$732,05; tenor 5,3), sehingga keduanya kandidat dukungan cicilan. Tingkat batal tertinggi ada pada \texttt{books\_general\_interest} di RJ dengan kartu kredit (4,7\%), disusul antara lain \texttt{musical\_instruments} di MG (3,3\%). Angka batal ini hanya mencakup order yang memiliki item, sehingga belum menggambarkan seluruh pembatalan.
+
+% ------------------------------------------------------------------
+\subsection{Ida Bagus Gde Dimas Sutha Maha -- Algoritma Graf (GDS)}
+
+\subsubsection{Rekomendasi Pasangan SDR--SR untuk Lead Baru (Node Similarity)}
+\textbf{Pertanyaan:} Untuk lead baru dengan origin, segmen bisnis, tipe bisnis,
+dan profil perilaku tertentu, pasangan SDR--SR mana yang paling cocok
+berdasarkan kemiripan dengan deal sukses, pengalaman pasangan, dan median hari
+closing?
+
+\textbf{Alasan kebijakan:} menjadi dasar fitur Simulasi Lead Routing sehingga
+lead baru langsung diarahkan ke pasangan sales yang paling berpeluang menutup
+deal dengan cepat.
+
+\paragraph{Langkah 1: lead sementara.} Profil lead baru dibuat sebagai node
+\prop{TempLead} yang terhubung ke node fitur sesuai input form.
+\begin{lstlisting}
+CREATE (t:TempLead {id: 'lead_baru'})
+WITH t
+OPTIONAL MATCH (seg:BusinessSegment {name: $segmen})
+OPTIONAL MATCH (bp:BehaviourProfile {name: $profil})
+OPTIONAL MATCH (bt:BusinessType {name: $tipe})
+OPTIONAL MATCH (ch:Channel {name: $channel})
+FOREACH (x IN CASE WHEN seg IS NULL THEN [] ELSE [seg] END | MERGE (t)-[:IN_SEGMENT]->(x))
+FOREACH (x IN CASE WHEN bp IS NULL THEN [] ELSE [bp] END | MERGE (t)-[:HAS_PROFILE]->(x))
+FOREACH (x IN CASE WHEN bt IS NULL THEN [] ELSE [bt] END | MERGE (t)-[:HAS_TYPE]->(x))
+FOREACH (x IN CASE WHEN ch IS NULL THEN [] ELSE [ch] END | MERGE (t)-[:CAME_FROM]->(x));
+\end{lstlisting}
+
+\paragraph{Langkah 2: proyeksi graf.}\mbox{}\par
+\begin{lstlisting}
+CALL gds.graph.drop('leadSim', false);
+CALL gds.graph.project('leadSim',
+  ['Deal', 'TempLead', 'BusinessSegment', 'BehaviourProfile', 'BusinessType', 'Channel'],
+  ['IN_SEGMENT', 'HAS_PROFILE', 'HAS_TYPE', 'CAME_FROM']);
+\end{lstlisting}
+
+\paragraph{Langkah 3: kueri utama.}\mbox{}\par
+\begin{lstlisting}
+CALL gds.nodeSimilarity.filtered.stream('leadSim', {
+  sourceNodeFilter: 'TempLead', targetNodeFilter: 'Deal',
+  topK: 30, similarityCutoff: 0.1
+})
+YIELD node2, similarity
+WITH gds.util.asNode(node2) AS d, similarity
+MATCH (sdr:SDR)<-[:QUALIFIED_BY]-(d)-[cb:CLOSED_BY]->(sr:SR)
+MATCH (sdr)-[k:COLLABORATED_WITH]->(sr)
+WITH sdr, sr, k,
+     count(d) AS deal_mirip,
+     sum(similarity) AS total_similarity,
+     percentileCont(CASE WHEN cb.closing_days >= 0 THEN cb.closing_days END, 0.5) AS median_hari_mirip
+WITH sdr, sr, k, deal_mirip, total_similarity, median_hari_mirip,
+     coalesce(median_hari_mirip, k.median_closing_days, 30.0) AS hari_acuan
+RETURN left(sdr.sdr_id, 8) AS sdr, left(sr.sr_id, 8) AS sr,
+       deal_mirip, round(total_similarity, 3) AS total_similarity,
+       median_hari_mirip, k.deals AS total_deal_pasangan,
+       round(k.median_closing_days, 1) AS median_hari_pasangan,
+       round(total_similarity * (1 + log(1 + k.deals)) / (1 + hari_acuan / 30.0), 3) AS skor_rekomendasi
+ORDER BY skor_rekomendasi DESC LIMIT 5;
+\end{lstlisting}
+
+\paragraph{Langkah 4: pembersihan.}\mbox{}\par
+\begin{lstlisting}
+CALL gds.graph.drop('leadSim', false);
+MATCH (t:TempLead) DETACH DELETE t;
+\end{lstlisting}
+
+\infobox{Node Similarity (Jaccard) membandingkan himpunan fitur lead baru
+dengan himpunan fitur setiap deal:
+$J(A,B) = |A \cap B| / |A \cup B|$. Dari 30 deal paling mirip, pasangan SDR--SR
+diberi skor
+$\text{skor} = \Sigma\text{similarity} \times (1 + \ln(1 + \text{deals})) /
+(1 + \text{median hari}/30)$, yaitu kemiripan dikali pengalaman pasangan dan
+dibagi lama closing.}{\prop{COLLABORATED\_WITH.deals} (pengalaman pasangan),
+\prop{COLLABORATED\_WITH.median\_closing\_days}, dan
+\prop{CLOSED\_BY.closing\_days} (kecepatan closing pada deal mirip).}
+
+\screenshot{gusde_q1.png}{Simulasi Lead Routing: rekomendasi pasangan SDR--SR di
+OnSeller.}
+
+\textbf{Interpretasi:} Untuk lead percobaan dengan origin \texttt{organic\_search}, segmen \texttt{home\_decor}, profil \texttt{cat}, dan tipe \texttt{reseller}, rekomendasi teratas adalah SDR \texttt{f42a2bd1} dan SR \texttt{de63de0d} (skor 2,851). Dasarnya hanya 1 deal yang identik fiturnya, sehingga perlu dibaca sebagai saran awal; alternatif dengan bukti sedikit lebih banyak adalah SDR \texttt{a8387c01} dan SR \texttt{2695de1a} (skor 2,815; 2 deal mirip, median pasangan 17 hari).
+
+\subsubsection{Ketergantungan dan Klaster Jaringan Sales (Centrality + Louvain)}
+\textbf{Pertanyaan:} SDR/SR mana yang menjadi titik ketergantungan dalam jaringan
+kolaborasi sales, dan klaster kolaborasi SDR--SR apa yang terbentuk?
+
+\textbf{Alasan kebijakan:} membantu Sales Ops Manager mendistribusikan beban
+kerja dan menyiapkan backup sehingga tim tidak bergantung pada satu-dua sales
+kunci.
+
+\paragraph{Proyeksi dan algoritma.}\mbox{}\par
+\begin{lstlisting}
+CALL gds.graph.drop('salesNet', false);
+CALL gds.graph.project('salesNet', 'SalesRep',
+  {COLLABORATED_WITH: {orientation: 'UNDIRECTED', properties: 'deals'}});
+CALL gds.degree.write('salesNet',
+  {relationshipWeightProperty: 'deals', writeProperty: 'weighted_degree'});
+CALL gds.betweenness.write('salesNet', {writeProperty: 'betweenness'});
+CALL gds.louvain.write('salesNet',
+  {relationshipWeightProperty: 'deals', writeProperty: 'community'});
+\end{lstlisting}
+
+\paragraph{Kueri ranking ketergantungan.}\mbox{}\par
+\begin{lstlisting}
+MATCH (x:SalesRep)
+WITH max(x.betweenness) AS max_btw
+MATCH ()-[k0:COLLABORATED_WITH]->()
+WITH max_btw, sum(k0.deals) AS total_deal_tim
+MATCH (n:SalesRep)-[k:COLLABORATED_WITH]-(:SalesRep)
+WITH n, max_btw, total_deal_tim,
+     count(k) AS jumlah_partner, sum(k.deals) AS deal_ditangani,
+     avg(k.median_closing_days) AS median_closing,
+     sum(k.declared_revenue) AS revenue
+WITH *, 100.0 * deal_ditangani / total_deal_tim AS persen
+RETURN CASE WHEN n:SDR THEN 'SDR' ELSE 'SR' END AS peran,
+       left(coalesce(n.sdr_id, n.sr_id), 8) AS sales_id,
+       n.community AS cluster, jumlah_partner, deal_ditangani,
+       round(persen, 1) AS persen_ketergantungan,
+       round(n.weighted_degree, 1) AS weighted_degree,
+       round(n.betweenness, 1) AS betweenness,
+       round(median_closing, 1) AS median_hari_closing,
+       round(revenue, 0) AS declared_revenue,
+       CASE
+         WHEN persen >= 10 AND n.betweenness >= 0.5 * max_btw
+           THEN 'Kritis: Tumpuan & Jembatan, Siapkan Backup'
+         WHEN persen >= 10 THEN 'Tumpuan: Distribusikan Beban'
+         WHEN n.betweenness >= 0.5 * max_btw THEN 'Jembatan Antar Cluster: Jaga Retensi'
+         ELSE 'Aman'
+       END AS rekomendasi_kebijakan
+ORDER BY persen_ketergantungan DESC, betweenness DESC LIMIT 15;
+\end{lstlisting}
+
+\paragraph{Kueri profil klaster.}\mbox{}\par
+\begin{lstlisting}
+MATCH (n:SalesRep)
+WITH n.community AS cluster,
+     count(CASE WHEN n:SDR THEN 1 END) AS jumlah_sdr,
+     count(CASE WHEN n:SR THEN 1 END) AS jumlah_sr
+MATCH (sdr:SDR {community: cluster})-[k:COLLABORATED_WITH]->(sr:SR {community: cluster})
+WITH cluster, jumlah_sdr, jumlah_sr,
+     sum(k.deals) AS deal_internal, max(k.deals) AS deal_pasangan_terkuat,
+     avg(k.median_closing_days) AS median_closing
+RETURN cluster, jumlah_sdr, jumlah_sr, deal_internal, deal_pasangan_terkuat,
+       round(median_closing, 1) AS median_hari_closing,
+       round(100.0 * deal_pasangan_terkuat / deal_internal, 1) AS persen_dominasi_pasangan
+ORDER BY deal_internal DESC;
+\end{lstlisting}
+
+\infobox{\textit{Weighted Degree Centrality} mengukur porsi deal yang ditangani
+seorang sales; \textit{Betweenness Centrality} mengukur seberapa sering sales
+menjadi jembatan jalur terpendek antar-sales; \textit{Louvain} mengelompokkan
+SDR--SR yang sering bekerja sama dengan memaksimalkan modularitas. Sales dengan
+porsi deal $\ge 10\%$ dan betweenness tinggi ditandai kritis.}{\prop{COLLABORATED\_WITH.deals}
+sebagai bobot Degree dan Louvain serta dasar persentase ketergantungan;
+\prop{COLLABORATED\_WITH.median\_closing\_days} dan
+\prop{COLLABORATED\_WITH.declared\_revenue} untuk profil pasangan.}
+
+\screenshot{gusde_q2a.png}{Ranking ketergantungan sales di halaman Jaringan
+Sales OnSeller.}
+\screenshot{gusde_q2b.png}{Graf kolaborasi SDR--SR berwarna per klaster Louvain
+di OnSeller.}
+
+\textbf{Interpretasi:} Titik ketergantungan paling kritis adalah SDR \texttt{4b339f95} yang menangani 140 deal (16,6\%) sekaligus berperan sebagai jembatan (betweenness 78,9), disusul SR \texttt{4ef15afb} dengan 133 deal (15,8\%). Betweenness tertinggi dimiliki SR \texttt{d3d1e91a} (120,0), sehingga retensinya perlu dijaga. Louvain membentuk 7 klaster (dua di antaranya hanya sepasang sales dengan 1 deal); klaster terbesar memiliki 133 deal internal, sedangkan satu klaster bergantung pada satu pasangan untuk 59,4\% dealnya.
+
+% ==================================================================
+\section{Menjalankan Aplikasi}
+% ==================================================================
+\begin{enumerate}[nosep]
+  \item Buat instance Neo4j (versi 2026.x) dengan plugin Graph Data Science.
+  \item Muat dump database dari folder Drive, atau salin CSV ke folder
+        \texttt{import/} lalu jalankan \texttt{import\_onseller.cypher} dan
+        skrip relasi turunan.
+  \item Isi \texttt{.env} dengan \texttt{NEO4J\_URI}, \texttt{NEO4J\_USER}, dan
+        \texttt{NEO4J\_PASSWORD}.
+  \item \texttt{pip install -r requirements.txt}, lalu
+        \texttt{streamlit run app.py}.
+\end{enumerate}
+Langkah lengkap tersedia pada \texttt{README.txt} di folder Drive.
+
+% ==================================================================
+\section{Lampiran Google Drive}
+% ==================================================================
+Seluruh berkas pendukung tersedia di: \drivelink
+
+\begin{itemize}[nosep]
+  \item Dump/skrip graph database (\texttt{import\_onseller.cypher}, skrip
+        relasi turunan, dump Neo4j)
+  \item Kode sumber aplikasi OnSeller
+  \item \texttt{README.txt} berisi tata cara menjalankan aplikasi
+  \item Deklarasi penggunaan AI
+  \item Daftar pustaka
+\end{itemize}
+
+% ==================================================================
+\section{Deklarasi Penggunaan AI}
+% ==================================================================
+Kelompok menggunakan asisten AI (Claude, Anthropic) sebagai alat bantu untuk
+penulisan laporan serta sebagai asisten \textit{coding} aplikasi web. Setiap
+anggota bertanggung jawab atas kueri dan penjelasan bagiannya masing-masing.
+
+% ==================================================================
+\begin{thebibliography}{99}
+% ==================================================================
+\bibitem{ortega2024}
+V. H. Ortega-Guzmán, L. Gutiérrez-Preciado, F. Cervantes, and
+M. Alcaraz-Mejia, ``A methodology for knowledge discovery in labeled and
+heterogeneous graphs,'' \textit{Applied Sciences}, vol. 14, no. 2, Art. no. 838,
+2024. [Online]. Available: \url{https://www.mdpi.com/2076-3417/14/2/838}
+
+\bibitem{oprea2025}
+S.-V. Oprea and A. Bâra, ``Graph-based user-centric recommender system using
+Neo4j, Cypher, and Jaccard similarity in the field of e-commerce,''
+\textit{IEEE Access}, vol. 13, pp. 135089--135097, 2025,
+doi: 10.1109/ACCESS.2025.3591705.
+
+\bibitem{madane2026}
+Y. Madane and M. Azeroual, ``Value, risk, and recoverability: An interpretable
+order-level prioritization framework for service recovery in e-commerce,''
+\textit{Digital}, vol. 6, no. 3, Art. no. 57, 2026,
+doi: 10.3390/digital6030057. [Online]. Available:
+\url{https://www.mdpi.com/2673-6470/6/3/57}
+
+\bibitem{leguina2020}
+J. Romero Leguina, Á. Cuevas Rumín, and R. Cuevas Rumín, ``Digital marketing
+attribution: Understanding the user path,'' \textit{Electronics}, vol. 9,
+no. 11, Art. no. 1822, 2020, doi: 10.3390/electronics9111822.
+
+\bibitem{olist-funnel}
+Olist, ``Marketing Funnel by Olist,'' \textit{Kaggle}. [Online]. Available:
+\url{https://www.kaggle.com/datasets/olistbr/marketing-funnel-olist}
+
+\bibitem{olist-ecom}
+Olist, ``Brazilian E-Commerce Public Dataset by Olist,'' \textit{Kaggle}.
+[Online]. Available: \url{https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce}
+
+\bibitem{neo4j-cypher}
+Neo4j, Inc., ``Cypher Manual,'' \textit{Neo4j Documentation}. [Online].
+Available: \url{https://neo4j.com/docs/cypher-manual/current/}
+
+\bibitem{neo4j-gds}
+Neo4j, Inc., ``Neo4j Graph Data Science Manual,'' \textit{Neo4j Documentation}.
+[Online]. Available: \url{https://neo4j.com/docs/graph-data-science/current/}
+
+\end{thebibliography}
+
+\end{document}

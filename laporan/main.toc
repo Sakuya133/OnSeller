@@ -1,0 +1,32 @@
+\contentsline {section}{\numberline {1}Latar Belakang dan Masalah Bisnis}{2}{section.1}%
+\contentsline {section}{\numberline {2}Pembagian Tugas}{2}{section.2}%
+\contentsline {section}{\numberline {3}Deskripsi Sistem dan Rancangan Fitur}{2}{section.3}%
+\contentsline {section}{\numberline {4}Kajian Tren Penelitian}{5}{section.4}%
+\contentsline {section}{\numberline {5}Dataset}{5}{section.5}%
+\contentsline {section}{\numberline {6}Kerangka Graph Database}{6}{section.6}%
+\contentsline {subsection}{\numberline {6.1}Node dan Hierarki Label}{6}{subsection.6.1}%
+\contentsline {subsection}{\numberline {6.2}Relasi dan Properti Relasi}{7}{subsection.6.2}%
+\contentsline {subsection}{\numberline {6.3}Import dan Relasi Turunan}{7}{subsection.6.3}%
+\contentsline {section}{\numberline {7}Pertanyaan Bisnis dan Kueri}{8}{section.7}%
+\contentsline {subsection}{\numberline {7.1}Nathanael Oliver Amadhika Yuswana -- Funnel Marketing}{8}{subsection.7.1}%
+\contentsline {subsubsection}{\numberline {7.1.1}Audit Kebocoran Kombinasi Channel dan Landing Page}{8}{subsubsection.7.1.1}%
+\contentsline {subsubsection}{\numberline {7.1.2}Kebijakan Prioritas Anggaran Promosi}{9}{subsubsection.7.1.2}%
+\contentsline {subsection}{\numberline {7.2}Rennard Filbert Tanjaya -- Performa Seller}{11}{subsection.7.2}%
+\contentsline {subsubsection}{\numberline {7.2.1}Deteksi Seller Beromzet Tinggi dengan Review Rendah}{11}{subsubsection.7.2.1}%
+\contentsline {subsubsection}{\numberline {7.2.2}Evaluasi Kecepatan Closing dan Performa Pasca-Closing per Segmen}{13}{subsubsection.7.2.2}%
+\contentsline {subsection}{\numberline {7.3}Willy Marcelius -- Customer dan Produk}{15}{subsection.7.3}%
+\contentsline {subsubsection}{\numberline {7.3.1}Prioritas Rekrutmen Seller Lokal per Wilayah dan Kategori}{15}{subsubsection.7.3.1}%
+\contentsline {subsubsection}{\numberline {7.3.2}Kebijakan Insentif Metode Pembayaran dan Cicilan}{17}{subsubsection.7.3.2}%
+\contentsline {subsection}{\numberline {7.4}Ida Bagus Gde Dimas Sutha Maha -- Algoritma Graf (GDS)}{21}{subsection.7.4}%
+\contentsline {subsubsection}{\numberline {7.4.1}Rekomendasi Pasangan SDR--SR untuk Lead Baru (Node Similarity)}{21}{subsubsection.7.4.1}%
+\contentsline {paragraph}{Langkah 1: lead sementara.}{21}{section*.2}%
+\contentsline {paragraph}{Langkah 2: proyeksi graf.}{21}{section*.3}%
+\contentsline {paragraph}{Langkah 3: kueri utama.}{21}{section*.4}%
+\contentsline {paragraph}{Langkah 4: pembersihan.}{22}{section*.5}%
+\contentsline {subsubsection}{\numberline {7.4.2}Ketergantungan dan Klaster Jaringan Sales (Centrality + Louvain)}{23}{subsubsection.7.4.2}%
+\contentsline {paragraph}{Proyeksi dan algoritma.}{23}{section*.6}%
+\contentsline {paragraph}{Kueri ranking ketergantungan.}{23}{section*.7}%
+\contentsline {paragraph}{Kueri profil klaster.}{23}{section*.8}%
+\contentsline {section}{\numberline {8}Menjalankan Aplikasi}{26}{section.8}%
+\contentsline {section}{\numberline {9}Lampiran Google Drive}{27}{section.9}%
+\contentsline {section}{\numberline {10}Deklarasi Penggunaan AI}{27}{section.10}%

@@ -1,0 +1,14 @@
+[theme]
+base = "light"
+primaryColor = "#4F46E5"
+
+[client]
+toolbarMode = "minimal"        # sembunyikan tombol Deploy supaya screenshot bersih
+
+[server]
+runOnSave = true               # edit query -> halaman memuat ulang sendiri (dipakai saat demo)
+address = "localhost"          # hanya bisa dibuka dari laptop ini
+showEmailPrompt = false
+
+[browser]
+gatherUsageStats = false
