@@ -1,50 +1,48 @@
 # OnSeller
 
-Aplikasi web analitik akuisisi seller marketplace di atas graph database Neo4j (Streamlit + Graph Data Science).
+Aplikasi web analitik seller marketplace berbasis graph database: dari marketing lead hingga performa penjualan (Streamlit + Neo4j + Graph Data Science).
 
-Final Project RSBP 2026, **Kelompok 5**.
+Final Project Rekayasa Sistem Berbasis Pengetahuan 2026, **Kelompok 5**, Departemen Teknik Informatika ITS.
 
 | Nama | NRP | Bagian |
 |---|---|---|
 | Willy Marcelius | 5025241096 | Customer & Produk |
 | Nathanael Oliver Amadhika Yuswana | 5025241109 | Funnel Marketing |
 | Rennard Filbert Tanjaya | 5025241122 | Performa Seller |
-| Ida Bagus Gde Dimas Sutha Maha | 5025241218 | Lead Routing, Jaringan Sales (GDS) |
+| Ida Bagus Gde Dimas Sutha Maha | 5025241218 | Algoritma Graf (GDS) |
 
 ## Fitur
 
-- **Ringkasan Eksekutif**: KPI funnel, tren bulanan, konversi per channel, dan insight otomatis.
-- **Funnel & Landing Page**: prioritas anggaran channel dan kombinasi channel × landing page yang bocor.
-- **Jaringan Sales (SDR–SR)**: Degree, Betweenness, dan Louvain pada graf kolaborasi sales.
-- **Performa Seller**: seller ber-GMV tinggi tapi review rendah dan sering terlambat; segmen dengan aktivasi terbaik.
-- **Customer & Produk**: wilayah dan kategori yang butuh seller lokal; pola metode bayar dan cicilan.
-- **Graph Explorer & Skema**: peta skema interaktif, jelajah alur, dan relasi bebas.
-- **Katalog Query & Insight**: seluruh pertanyaan bisnis beserta Cypher-nya.
+- **Ringkasan Eksekutif**: KPI (MQL, deal, konversi, waktu closing), tren bulanan, konversi per channel.
+- **Funnel & Landing Page**: kebocoran channel × landing page, prioritas anggaran channel, jejak end-to-end MQL → seller.
+- **Jaringan Sales (SDR–SR)**: Degree dan Betweenness Centrality, klaster Louvain, ranking ketergantungan.
 - **Simulasi Lead Routing**: rekomendasi pasangan SDR–SR untuk lead baru (Node Similarity, Jaccard).
-- Setiap halaman menampilkan query yang dijalankan (*Lihat Cypher*) dan interpretasi hasil.
+- **Performa Seller**: seller ber-GMV tinggi dengan review rendah; aktivasi seller per segmen dan tipe lead.
+- **Customer & Produk**: pasokan cross-state per wilayah–kategori; nilai belanja cicilan dan risiko batal per metode bayar.
+- **Graph Explorer & Skema**: peta skema interaktif, jejak per alur.
+- **Katalog Query & Insight**: seluruh pertanyaan bisnis beserta Cypher-nya.
+- Tombol *Lihat Cypher* di tiap halaman menampilkan query yang dijalankan.
 
 ## Tech Stack
 
-Python 3.11+, Streamlit, Neo4j 2026.x + Graph Data Science, driver resmi `neo4j`, Plotly, streamlit-agraph.
+Python 3.11+, Streamlit, Neo4j 2026.x dengan plugin Graph Data Science, driver resmi `neo4j`, Plotly, streamlit-agraph.
 
 ## Struktur Proyek
 
 ```
-app.py              router, filter global, halaman Ringkasan
-components.py       komponen UI bersama (KPI, tabel, grafik, graf)
-db.py               koneksi Neo4j dan eksekusi query berparameter
+app.py              router halaman dan Ringkasan Eksekutif
+components.py       komponen UI bersama
+db.py               koneksi Neo4j, query berparameter
 pages/              satu file per halaman
-queries/            semua Cypher, satu file per halaman (edit di sini)
-scripts/            import_data.py, build_derived.py, check_db.py
-data/               CSV Kaggle (tidak di-commit)
-screenshot/         tangkapan layar tiap halaman
+queries/            semua Cypher, satu file per halaman
+drive_upload/       paket pengumpulan: dump, skrip import, laporan
+laporan/            sumber LaTeX laporan
 ```
 
 ## Prasyarat
 
 - Python 3.11 atau lebih baru
-- Neo4j Desktop dengan instance berjalan dan plugin **Graph Data Science** terpasang
-- CSV [Marketing Funnel](https://www.kaggle.com/datasets/olistbr/marketing-funnel-olist) dan [Brazilian E-Commerce](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) di folder `data/`
+- Neo4j Desktop (Enterprise 2026.x) dengan plugin **Graph Data Science**
 
 ## Instalasi
 
@@ -59,7 +57,7 @@ cp .env.example .env               # Windows: copy .env.example .env
 
 ## Konfigurasi
 
-Isi `.env` (file ini di-ignore git):
+Isi `.env` (di-ignore git):
 
 | Variabel | Contoh | Keterangan |
 |---|---|---|
@@ -67,17 +65,31 @@ Isi `.env` (file ini di-ignore git):
 | `NEO4J_USER` | `neo4j` | pengguna |
 | `NEO4J_PASSWORD` | `ganti-password-kamu` | password instance |
 
-## Penggunaan
+## Mengisi Database
 
-**1. Isi database (sekali saja, sekitar 2 menit).** Perintah ini mengosongkan node contoh dan mengimpor ulang dari CSV.
+Pilih salah satu. Detail lengkap ada di `drive_upload/README.txt`.
+
+**A. Muat dump (tercepat).** Stop instance, lalu:
 
 ```bash
-python scripts/import_data.py
-python scripts/build_derived.py    # relasi COLLABORATED_WITH
-python scripts/check_db.py         # harus menampilkan "DATABASE LENGKAP"
+neo4j-admin database load neo4j --from-path=drive_upload --overwrite-destination=true
 ```
 
-**2. Jalankan aplikasi.**
+**B. Import dari CSV.** Unduh
+[Marketing Funnel](https://www.kaggle.com/datasets/olistbr/marketing-funnel-olist) dan
+[Brazilian E-Commerce](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce), salin 10 CSV
+yang dipakai ke folder `import/` milik instance, dan ganti karakter backslash di
+`olist_order_reviews_dataset.csv` dengan `/`. Lalu, dengan instance menyala:
+
+```bash
+cypher-shell -u neo4j -f drive_upload/import_onseller.cypher     # MENGHAPUS seluruh isi database
+cypher-shell -u neo4j -f drive_upload/relasi_turunan.cypher      # FULFILLED_BY, COLLABORATED_WITH, GDS
+```
+
+Hasil yang benar: 8.000 Lead (842 Deal), 32 SDR, 22 SR, 3.557 Seller, 27 State, 32.951 Product,
+99.441 Customer dan Order, 98.410 Review.
+
+## Penggunaan
 
 ```bash
 ./jalankan.sh                      # Linux/macOS (Windows: jalankan.bat)
@@ -87,52 +99,31 @@ streamlit run app.py
 
 Buka http://localhost:8501.
 
-**Mengubah query:** edit file di `queries/`, simpan, halaman terbuka memuat ulang sendiri.
-Ubah satu file setiap kali. Tekan *Muat ulang data* di sidebar untuk melewati cache 10 menit.
-
-**Memuat dump (alternatif import):** Neo4j Desktop → instance → *Load database from dump*.
-Dump format Enterprise tidak bisa dimuat ke image Community di Docker.
-
-```bash
-neo4j-admin database dump neo4j --to-path=/folder/tujuan                       # buat dump
-neo4j-admin database load neo4j --from-path=/folder/dump --overwrite-destination=true   # muat (instance Stop)
-```
-
-**Docker Compose** (matikan Neo4j Desktop dulu karena port 7687 sama):
-
-```bash
-docker compose up -d --build
-docker compose exec app python scripts/import_data.py
-docker compose exec app python scripts/build_derived.py
-```
-
-Aplikasi tidak punya login: pasang basic auth di reverse proxy sebelum dibuka ke internet.
+**Mengubah query saat demo:** edit file di `queries/`, simpan, halaman terbuka memuat ulang sendiri.
+Ubah satu file setiap kali.
 
 ## Schema Graf
 
 ```
-(:Lead:MQL|:Deal)-[:CAME_FROM]->(:Channel:Paid|:Organic)
-(:Lead)-[:LANDED_ON]->(:LandingPage)
-(:Deal)-[:QUALIFIED_BY]->(:SDR)   (:Deal)-[:CLOSED_BY]->(:SR)   (:SDR)-[:COLLABORATED_WITH]->(:SR)
+(:Lead:MQL|:Deal)-[:CAME_FROM]->(:Channel:Paid|:Organic)    (:Lead)-[:LANDED_ON]->(:LandingPage)
+(:Deal)-[:QUALIFIED_BY]->(:SalesRep:SDR)    (:Deal)-[:CLOSED_BY {won_date, closing_days}]->(:SalesRep:SR)
+(:SDR)-[:COLLABORATED_WITH {deals, avg_closing_days, median_closing_days, declared_revenue}]->(:SR)
 (:Deal)-[:IN_SEGMENT]->(:BusinessSegment)   (:Deal)-[:HAS_PROFILE]->(:BehaviourProfile)
-(:Deal)-[:HAS_TYPE]->(:BusinessType)        (:Deal)-[:HAS_LEAD_TYPE]->(:LeadType)
-(:Deal)-[:BECAME]->(:Seller)-[:SELLS]->(:Product)-[:IN_CATEGORY]->(:Category)
-(:Customer)-[:PLACED]->(:Order)-[:CONTAINS {price, freight_value}]->(:Product)
-(:Order)-[:FULFILLED_BY]->(:Seller)   (:Order)-[:PAID_WITH]->(:Payment)   (:Order)-[:HAS_REVIEW]->(:Review)
-(:Order)-[:SHIPPED_TO]->(:City)   (:Seller|:Customer)-[:LOCATED_IN]->(:City)-[:IN_STATE]->(:State)
+(:Deal)-[:HAS_TYPE]->(:BusinessType)        (:Deal)-[:BECAME]->(:Seller)-[:SELLS]->(:Product)
+(:Customer)-[:PLACED]->(:Order)-[:CONTAINS {price, freight_value, seller_id}]->(:Product)
+(:Order)-[:FULFILLED_BY {items, price, freight_value}]->(:Seller)
+(:Order)-[:PAID_WITH {payment_value, payment_installments, payment_sequential}]->(:PaymentMethod)
+(:Order)-[:HAS_REVIEW]->(:Review)
+(:Seller|:Customer)-[:LOCATED_IN]->(:State)
 ```
 
-## Definisi Data
-
-- **GMV**: total harga item order *delivered*, tanpa ongkir.
-- **Hari closing**: `won_date` − `first_contact_date`; satu nilai negatif dikosongkan.
-- **Wilayah pembeli**: dari alamat kirim (`SHIPPED_TO`), karena 39 customer punya alamat di lebih dari satu state.
-- **Terlambat**: diterima setelah tanggal estimasi. **Telat serah**: seller menyerahkan ke kurir setelah `shipping_limit_date`.
-- **Lead routing**: deal dengan skor sama dengan urutan ke-k ikut dihitung; satu pasangan minimal 2 deal mirip (diubah di sidebar).
+Setiap deal tetap berlabel `:MQL`. `closing_days` negatif dikecualikan dari perhitungan waktu closing.
 
 ## Keamanan
 
-Kredensial hanya dari `.env`. Semua query bersifat baca dan berparameter, kecuali script di `scripts/` dan node sementara `:TempLead` di Lead Routing (selalu dihapus setelah dipakai). Aplikasi tidak menjalankan Cypher mentah dari input pengguna.
+Kredensial hanya dari `.env`. Semua query hanya membaca dan berparameter; satu-satunya penulisan
+adalah node sementara `:TempLead` di Lead Routing, yang selalu dihapus setelah dipakai. Aplikasi
+tidak menjalankan Cypher mentah dari input pengguna.
 
 ## Troubleshooting
 
@@ -141,7 +132,7 @@ Kredensial hanya dari `.env`. Semua query bersifat baca dan berparameter, kecual
 | Neo4j tidak bisa dihubungi | Start instance di Neo4j Desktop, cek `NEO4J_URI` |
 | Password ditolak | Perbaiki `NEO4J_PASSWORD` di `.env`, jalankan ulang |
 | Plugin GDS belum terpasang | Instance → Plugins → Graph Data Science → Restart |
-| Halaman kosong atau error data | `python scripts/check_db.py`, impor ulang bila belum lengkap |
+| Halaman kosong atau jumlah data tidak cocok | Cek jumlah di bagian *Mengisi Database*, impor ulang |
 | Error sekali setelah menyimpan file | Muat ulang halaman browser |
 
 ## Penggunaan AI
